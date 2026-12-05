@@ -98,32 +98,70 @@ public class Home extends Activity {
         bg.setCornerRadius(dp(12)); b.setBackground(bg); b.setTextColor(filled ? Color.WHITE : INK);
     }
     private boolean integrated() { return !getPackageName().equals("app.pege"); }
-    private void tiktokButtons() {
-        Intent launch = getPackageManager().getLaunchIntentForPackage("com.zhiliaoapp.musically");
-        if (launch == null) launch = getPackageManager().getLaunchIntentForPackage("com.ss.android.ugc.trill");
-        final Intent client = launch;
-        if (client != null) body.addView(button("Открыть установленный TikTok", () -> startActivity(client)));
-        body.addView(button("TikTok в Google Play", () -> {
+    private void tiktokSetupCard() {
+        Intent client = getPackageManager().getLaunchIntentForPackage("com.zhiliaoapp.musically");
+        if (client == null) client = getPackageManager().getLaunchIntentForPackage("com.ss.android.ugc.trill");
+        final Intent installedClient = client;
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(18), dp(12));
+        GradientDrawable panel = new GradientDrawable();
+        panel.setColor(0xffe4f2eb);
+        panel.setCornerRadius(dp(18));
+        card.setBackground(panel);
+        body.addView(card);
+
+        card.addView(label("TikTok You", 24, true));
+        TextView description = label(installedClient == null
+            ? "Скачай APK с сайта авторов и установи его. Затем вернись сюда и включи счётчик."
+            : "TikTok уже установлен. Можно открыть его и перейти в ленту.", 16, false);
+        description.setPadding(0, dp(6), 0, dp(12));
+        card.addView(description);
+
+        Button primary = button(installedClient == null ? "Скачать TikTok You" : "Открыть TikTok",
+            () -> openExternal(installedClient == null ? link("https://ttyou.app/go/direct/") : installedClient));
+        primary.setMinHeight(dp(48));
+        primary.setTextSize(16);
+        style(primary, true);
+        card.addView(primary);
+
+        Button sources = button(installedClient == null ? "Другие способы загрузки" : "Страница TikTok You",
+            () -> openExternal(link("https://ttyou.app/#download")));
+        sources.setMinHeight(dp(48));
+        LinearLayout.LayoutParams sourceParams = new LinearLayout.LayoutParams(-1, -2);
+        sourceParams.topMargin = dp(8);
+        card.addView(sources, sourceParams);
+
+        Button playStore = button("Официальный TikTok в Google Play", () -> {
             String url = "https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically";
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).setPackage("com.android.vending"));
-            } catch (android.content.ActivityNotFoundException missingStore) {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
-                catch (android.content.ActivityNotFoundException missingBrowser) {
-                    Toast.makeText(this, "Открой Google Play на устройстве с магазином", Toast.LENGTH_LONG).show();
-                }
-            }
-        }));
+            try { startActivity(link(url).setPackage("com.android.vending")); }
+            catch (android.content.ActivityNotFoundException missingStore) { openExternal(link(url)); }
+        });
+        playStore.setMinHeight(dp(48));
+        body.addView(playStore);
     }
+
+    private Intent link(String url) {
+        return new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+    }
+
+    private void openExternal(Intent intent) {
+        try { startActivity(intent); }
+        catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, "Не удалось открыть. Проверь, что установлен браузер или TikTok.", Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void settings() {
         if (!integrated()) {
-            tiktokButtons();
-        String list = Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        boolean active = list != null && list.contains(getPackageName()+"/");
-        title(active ? "Счётчик включён" : "Подключить счётчик");
-        note(active ? "Кнопка «ЕГЭ» появится поверх ленты." : "В специальных возможностях Android выбери TikTok P-EGE и включи службу счётчика.");
-        body.addView(button("Специальные возможности",() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
-        note("Диагностика ленты: " + Feed.diagnostic);
+            tiktokSetupCard();
+            String list = Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            boolean active = list != null && list.contains(getPackageName()+"/");
+            title(active ? "Счётчик включён" : "Подключить счётчик");
+            note(active ? "Кнопка «ЕГЭ» появится поверх ленты." : "В специальных возможностях Android выбери TikTok P-EGE и включи службу счётчика.");
+            body.addView(button("Специальные возможности",() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+            note("Диагностика ленты: " + Feed.diagnostic);
         }
         title("Мои предметы");
         for (int i=0;i<Study.SUBJECTS.length;i++) {

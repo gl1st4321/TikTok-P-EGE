@@ -2,9 +2,11 @@
 
 ![TikTok P-EGE с кубической овечкой. 600 заданий ФИПИ](assets/github-cover.jpg)
 
-**[Скачать P-EGE для официального TikTok](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.4.0/TikTok-P-EGE.apk)** · [Официальный TikTok в Google Play](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically)
+**[Скачать P-EGE для TikTok You и TikTok](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.4.1/TikTok-P-EGE.apk)** · [Официальный TikTok в Google Play](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically)
 
-Для входа через Google установи оба приложения. Вход выполняется в официальном TikTok. В P-EGE выбери предметы и включи службу счётчика в специальных возможностях Android. Если установлен объединённый мод, его подпись может помешать установке официального клиента. Перед ручным удалением мода сохрани нужные черновики.
+Если TikTok ещё не установлен, открой P-EGE и нажми **«Скачать TikTok You»**. Загрузка откроется в браузере по ссылке авторов мода. После установки вернись в P-EGE, выбери предметы и включи счётчик в специальных возможностях Android. Карточка покажет кнопку **«Открыть TikTok»**, когда клиент появится на телефоне.
+
+В этой же карточке есть переход на страницу TikTok You с другими способами загрузки. Для входа через Google остаётся доступен официальный TikTok из Google Play. Android может сообщить о конфликте подписей при смене клиента. Перед ручным удалением установленного TikTok сохрани нужные черновики.
 
 **[Архивная объединённая версия для Android ARM64 · 406 МБ](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.3.1-preview/TikTok-P-EGE-0.3.1.apk)**　·　[Страница выпуска](https://github.com/gl1st4321/TikTok-P-EGE/releases/tag/v0.3.1-preview)　·　[Исходный код](app/src/main/java/app/pege)
 
