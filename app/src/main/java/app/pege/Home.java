@@ -98,8 +98,26 @@ public class Home extends Activity {
         bg.setCornerRadius(dp(12)); b.setBackground(bg); b.setTextColor(filled ? Color.WHITE : INK);
     }
     private boolean integrated() { return !getPackageName().equals("app.pege"); }
+    private void tiktokButtons() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage("com.zhiliaoapp.musically");
+        if (launch == null) launch = getPackageManager().getLaunchIntentForPackage("com.ss.android.ugc.trill");
+        final Intent client = launch;
+        if (client != null) body.addView(button("Открыть установленный TikTok", () -> startActivity(client)));
+        body.addView(button("TikTok в Google Play", () -> {
+            String url = "https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically";
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).setPackage("com.android.vending"));
+            } catch (android.content.ActivityNotFoundException missingStore) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
+                catch (android.content.ActivityNotFoundException missingBrowser) {
+                    Toast.makeText(this, "Открой Google Play на устройстве с магазином", Toast.LENGTH_LONG).show();
+                }
+            }
+        }));
+    }
     private void settings() {
         if (!integrated()) {
+            tiktokButtons();
         String list = Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         boolean active = list != null && list.contains(getPackageName()+"/");
         title(active ? "Счётчик включён" : "Подключить счётчик");
@@ -187,6 +205,3 @@ public class Home extends Activity {
         }));
     }
 }
-
-
-

@@ -2,7 +2,11 @@
 
 ![TikTok P-EGE с кубической овечкой. 600 заданий ФИПИ](assets/github-cover.jpg)
 
-**[Скачать APK для Android ARM64 · 406 МБ](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.3.1-preview/TikTok-P-EGE-0.3.1.apk)**　·　[Страница выпуска](https://github.com/gl1st4321/TikTok-P-EGE/releases/tag/v0.3.1-preview)　·　[Исходный код](app/src/main/java/app/pege)
+**[Скачать P-EGE для официального TikTok](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.4.0/TikTok-P-EGE.apk)** · [Официальный TikTok в Google Play](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically)
+
+Для входа через Google установи оба приложения. Вход выполняется в официальном TikTok. В P-EGE выбери предметы и включи службу счётчика в специальных возможностях Android. Если установлен объединённый мод, его подпись может помешать установке официального клиента. Перед ручным удалением мода сохрани нужные черновики.
+
+**[Архивная объединённая версия для Android ARM64 · 406 МБ](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.3.1-preview/TikTok-P-EGE-0.3.1.apk)**　·　[Страница выпуска](https://github.com/gl1st4321/TikTok-P-EGE/releases/tag/v0.3.1-preview)　·　[Исходный код](app/src/main/java/app/pege)
 
 Листаешь рекомендации в TikTok You. После десятого свайпа появляется вопрос ЕГЭ. Можно ответить сразу, посмотреть разбор и вернуться к ролику или собрать задания в очередь на вечер.
 
@@ -18,7 +22,7 @@
 
 В банк входят **553 карточки из открытого банка ФИПИ** и **47 из демоверсий 2027 года**. У карточек открытого банка указан поисковый номер ФИПИ. Ответы и объяснения для них подготовлены в проекте. Задания хранятся в APK и доступны офлайн. [Открытый банк ФИПИ](https://fipi.ru/ege/otkrytyy-bank-zadaniy-ege) · [Демоверсии](https://fipi.ru/ege/demoversii-specifikacii-kodifikatory) · [Все карточки в JSON](app/src/main/assets/bank.json)
 
-## Первое включение
+## Первое включение объединённой версии
 
 1. Установи объединённый APK. В него уже входят TikTok You 5.2 (47.9.3) и P-EGE. Если установлен TikTok с другой подписью, Android отклонит обновление. Перед удалением старого клиента сохрани нужные черновики.
 2. Открой ленту и нажми кнопку **ЕГЭ**. Выбери один или несколько предметов.
