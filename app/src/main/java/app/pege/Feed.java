@@ -3,6 +3,12 @@ package app.pege;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
+import java.util.List;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.WindowManager;
@@ -13,7 +19,79 @@ import java.util.Locale;
 public class Feed extends AccessibilityService {
     private Study study;
     private Button badge;
-    private final PageCounter pages = new PageCounter();
+    private final FeedTransitions transitions = new FeedTransitions();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private static final String[] CAPTIONS = {"video_desc_new", "video_desc", "desc"};
+    private String activePackage;
+    static String diagnostic = "—";
+
+    private final Runnable sample = new Runnable() {
+        @Override public void run() {
+            if (activePackage == null) return;
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            String caption = null;
+            if (root != null) {
+                try {
+                    if (activePackage.contentEquals(String.valueOf(root.getPackageName())))
+                        caption = visibleCaption(root);
+                } finally { root.recycle(); }
+            }
+            if (caption != null) captionSeen = true;
+            if (transitions.caption(caption, SystemClock.uptimeMillis())) countSwipe();
+            report();
+            if (activePackage != null) handler.postDelayed(this, 350);
+        }
+    };
+    private boolean captionSeen;
+    private int scrollEvents, indexedEvents;
+    private String lastClass = "—";
+    private void report() {
+        diagnostic = "Scroll=" + scrollEvents + " · Index=" + indexedEvents
+            + " · Caption=" + (captionSeen ? "+" : "−") + " · " + lastClass;
+    }
+    private void enter(String pkg) {
+        if (!pkg.equals(activePackage)) {
+            leave();
+            activePackage = pkg;
+            captionSeen = false;
+            scrollEvents = indexedEvents = 0;
+            lastClass = "—";
+            handler.post(sample);
+        }
+        showBadge();
+    }
+    private void leave() {
+        activePackage = null;
+        handler.removeCallbacks(sample);
+        transitions.reset();
+        hideBadge();
+    }
+    private String visibleCaption(AccessibilityNodeInfo root) {
+        for (String id : CAPTIONS) {
+            List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByViewId(activePackage + ":id/" + id);
+            String found = null;
+            boolean ambiguous = false;
+            for (AccessibilityNodeInfo node : nodes) {
+                try {
+                    if (!node.isVisibleToUser()) continue;
+                    CharSequence text = node.getText();
+                    if (text == null || text.length() == 0) text = node.getContentDescription();
+                    if (text == null || text.length() == 0) continue;
+                    String value = text.toString().trim();
+                    if (value.isEmpty()) continue;
+                    if (found != null && !found.equals(value)) ambiguous = true;
+                    found = value;
+                } finally { node.recycle(); }
+            }
+            if (!ambiguous && found != null) return found;
+        }
+        return null;
+    }
+    private void countSwipe() {
+        boolean due = study.swipe();
+        updateBadge();
+        if (due && study.prefs.getBoolean("immediate", true)) open("quiz");
+    }
 
     @Override public void onServiceConnected() { study = new Study(this); }
 
@@ -28,24 +106,45 @@ public class Feed extends AccessibilityService {
         String type = String.valueOf(e.getClassName());
         if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             if (target(pkg)) {
-                showBadge();
+                enter(pkg);
             } else if (leavesFeed(pkg, type, getPackageName(), e.isFullScreen())) {
-                hideBadge();
-                pages.reset();
+                leave();
             }
             return;
         }
         if (!target(pkg)) return;
-        // A scroll can restore the badge after a transient system window closes.
-        showBadge();
+        enter(pkg);
         boolean selected = e.getEventType() == AccessibilityEvent.TYPE_VIEW_SELECTED;
-        if (!type.toLowerCase(Locale.ROOT).contains("pager")) return;
-        int page = PageCounter.position(selected, e.getCurrentItemIndex(), e.getFromIndex(), e.getToIndex());
-        if (pages.advance(e.getWindowId(), page, page)) {
-            boolean due = study.swipe();
-            updateBadge();
-            if (due && study.prefs.getBoolean("immediate", true)) open("quiz");
+        if (!selected) scrollEvents++;
+        lastClass = type;
+        String lower = type.toLowerCase(Locale.ROOT);
+        boolean pager = lower.contains("pager");
+        int viewportHeight = 0;
+        if (!selected) {
+            // Some clients expose the vertical video viewport as a generic or obfuscated view.
+            AccessibilityNodeInfo source = e.getSource();
+            if (source != null) {
+                try {
+                    Rect bounds = new Rect();
+                    source.getBoundsInScreen(bounds);
+                    android.util.DisplayMetrics screen = getResources().getDisplayMetrics();
+                    boolean fullHeight = bounds.height() >= screen.heightPixels * 0.72
+                        && bounds.width() >= screen.widthPixels * 0.85
+                        && (android.os.Build.VERSION.SDK_INT < 28 || e.getScrollDeltaX() == 0);
+                    pager |= fullHeight;
+                    if (fullHeight) viewportHeight = bounds.height();
+                } finally { source.recycle(); }
+            }
         }
+        int page = PageCounter.position(selected, e.getCurrentItemIndex(), e.getFromIndex(), e.getToIndex());
+        if (pager && page >= 0) {
+            indexedEvents++;
+            if (transitions.page(e.getWindowId(), page, SystemClock.uptimeMillis())) countSwipe();
+        } else if (!selected && android.os.Build.VERSION.SDK_INT >= 28 && viewportHeight > 0
+                && transitions.motion(e.getScrollDeltaY(), viewportHeight, SystemClock.uptimeMillis())) {
+            countSwipe();
+        }
+        report();
     }
 
     static boolean leavesFeed(String pkg, String type, String ownPackage, boolean fullScreen) {
@@ -87,7 +186,7 @@ public class Feed extends AccessibilityService {
     private void hideBadge() {
         if (badge != null) { getSystemService(WindowManager.class).removeView(badge); badge = null; }
     }
-    @Override public void onInterrupt() { hideBadge(); pages.reset(); }
-    @Override public void onDestroy() { hideBadge(); super.onDestroy(); }
+    @Override public void onInterrupt() { leave(); }
+    @Override public void onDestroy() { leave(); super.onDestroy(); }
 }
 

@@ -98,6 +98,7 @@ public class Home extends Activity {
         title(active ? "Счётчик включён" : "Подключить счётчик");
         note(active ? "Кнопка «ЕГЭ» появится поверх ленты." : "В специальных возможностях Android выбери TikTok P-EGE и включи службу счётчика.");
         body.addView(button("Специальные возможности",() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+        note("Диагностика ленты: " + Feed.diagnostic);
         title("Мои предметы");
         for (int i=0;i<Study.SUBJECTS.length;i++) {
             final int subject=i;
@@ -177,3 +178,4 @@ public class Home extends Activity {
         }));
     }
 }
+
