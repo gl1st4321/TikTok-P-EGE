@@ -21,6 +21,7 @@ public class Home extends Activity {
     private String tab;
     private int dp(int size) { return Math.round(size * getResources().getDisplayMetrics().density); }
     @Override public void onCreate(Bundle state) {
+        if (integrated()) setTheme(android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(state);
         study = new Study(this);
         tab = state == null ? getIntent().getStringExtra("tab") : state.getString("tab");
@@ -51,7 +52,11 @@ public class Home extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(20),dp(12),dp(20),dp(8));
         ImageView avatar = new ImageView(this);
-        avatar.setImageResource(R.drawable.sheep);
+        if (integrated()) {
+            try (java.io.InputStream in = getAssets().open("pege-sheep.png")) {
+                avatar.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
+            } catch (java.io.IOException ignored) {}
+        } else avatar.setImageResource(R.drawable.sheep);
         header.addView(avatar,dp(48),dp(48));
         TextView title = label("TikTok P-EGE",24,true);
         title.setPadding(dp(12),0,0,0);
@@ -92,13 +97,16 @@ public class Home extends Activity {
         GradientDrawable bg = new GradientDrawable(); bg.setColor(filled ? ACCENT : PAPER);
         bg.setCornerRadius(dp(12)); b.setBackground(bg); b.setTextColor(filled ? Color.WHITE : INK);
     }
+    private boolean integrated() { return !getPackageName().equals("app.pege"); }
     private void settings() {
+        if (!integrated()) {
         String list = Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         boolean active = list != null && list.contains(getPackageName()+"/");
         title(active ? "Счётчик включён" : "Подключить счётчик");
         note(active ? "Кнопка «ЕГЭ» появится поверх ленты." : "В специальных возможностях Android выбери TikTok P-EGE и включи службу счётчика.");
         body.addView(button("Специальные возможности",() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
         note("Диагностика ленты: " + Feed.diagnostic);
+        }
         title("Мои предметы");
         for (int i=0;i<Study.SUBJECTS.length;i++) {
             final int subject=i;
@@ -128,6 +136,7 @@ public class Home extends Activity {
             study.prefs.edit().putInt("interval",value).putInt("progress", Math.min(value-1,study.prefs.getInt("progress",0))).apply();
             Toast.makeText(this,"Интервал сохранён",Toast.LENGTH_SHORT).show();
         }));
+        if (integrated()) return;
         title("Другой пакет TikTok You");
         note("Если у клона другое имя пакета, укажи его здесь.");
         EditText pkg=new EditText(this); pkg.setSingleLine(true); pkg.setHint("com.example.tiktok");
@@ -178,4 +187,5 @@ public class Home extends Activity {
         }));
     }
 }
+
 
