@@ -25,22 +25,32 @@ public class Feed extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (study == null || e.getPackageName() == null) return;
         String pkg = e.getPackageName().toString();
+        String type = String.valueOf(e.getClassName());
         if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            if (target(pkg)) showBadge();
-            else { hideBadge(); pages.reset(); }
+            if (target(pkg)) {
+                showBadge();
+            } else if (leavesFeed(pkg, type, getPackageName(), e.isFullScreen())) {
+                hideBadge();
+                pages.reset();
+            }
             return;
         }
         if (!target(pkg)) return;
-        String type = String.valueOf(e.getClassName()).toLowerCase(Locale.ROOT);
-        if (!type.contains("pager")) return;
-        int next = e.getFromIndex();
-        if (next < 0 || e.getToIndex() != next) return;
+        // A scroll can restore the badge after a transient system window closes.
         showBadge();
-        if (pages.advance(e.getWindowId(), next, e.getToIndex())) {
+        boolean selected = e.getEventType() == AccessibilityEvent.TYPE_VIEW_SELECTED;
+        if (!type.toLowerCase(Locale.ROOT).contains("pager")) return;
+        int page = PageCounter.position(selected, e.getCurrentItemIndex(), e.getFromIndex(), e.getToIndex());
+        if (pages.advance(e.getWindowId(), page, page)) {
             boolean due = study.swipe();
             updateBadge();
             if (due && study.prefs.getBoolean("immediate", true)) open("quiz");
         }
+    }
+
+    static boolean leavesFeed(String pkg, String type, String ownPackage, boolean fullScreen) {
+        if (ownPackage.equals(pkg)) return Home.class.getName().equals(type);
+        return fullScreen || type.endsWith("Activity");
     }
 
     private void open(String tab) {
@@ -70,8 +80,9 @@ public class Feed extends AccessibilityService {
         updateBadge();
     }
     private void updateBadge() {
-        badge.setText("ЕГЭ  " + study.prefs.getInt("progress",0) + "/" + study.interval()
-            + (study.queue().length() > 0 ? "  •  " + study.queue().length() : ""));
+        String caption = "ЕГЭ  " + study.prefs.getInt("progress",0) + "/" + study.interval()
+            + (study.queue().length() > 0 ? "  •  " + study.queue().length() : "");
+        if (!caption.contentEquals(badge.getText())) badge.setText(caption);
     }
     private void hideBadge() {
         if (badge != null) { getSystemService(WindowManager.class).removeView(badge); badge = null; }
@@ -79,3 +90,4 @@ public class Feed extends AccessibilityService {
     @Override public void onInterrupt() { hideBadge(); pages.reset(); }
     @Override public void onDestroy() { hideBadge(); super.onDestroy(); }
 }
+
