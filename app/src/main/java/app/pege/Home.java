@@ -153,7 +153,7 @@ public class Home extends Activity {
     private void quiz() {
         JSONObject q=study.current();
         if (q==null) {title("Очередь пуста");note("Задание появится после "+study.interval()+" пролистываний с выбранными предметами.");return;}
-        note(Study.SUBJECTS[q.optInt("subject")]+" · ФИПИ 2027 · № "+q.optString("number"));
+        note(Study.SUBJECTS[q.optInt("subject")]+(q.has("sourceUrl") ? " · Банк ФИПИ · " : " · ФИПИ 2027 · № ")+q.optString("number"));
         title(q.optString("prompt"));
         String submitted=study.prefs.getString("submitted",null);
         if(submitted==null) {
@@ -178,14 +178,15 @@ public class Home extends Activity {
         }
         int s=q.optInt("subject");
         String code=s==0?"ru":s==3?"ob":"ma";
-        body.addView(button("Открыть демоверсию ФИПИ",() -> {
+        body.addView(button(q.has("sourceUrl") ? "Открыть банк ФИПИ" : "Открыть демоверсию ФИПИ",() -> {
             Intent source=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(
-                "https://doc.fipi.ru/ege/demoversii-specifikacii-kodifikatory/2027/"+code+"_11_2027.zip"));
+                q.optString("sourceUrl","https://doc.fipi.ru/ege/demoversii-specifikacii-kodifikatory/2027/"+code+"_11_2027.zip")));
             try { startActivity(source); } catch(android.content.ActivityNotFoundException e) {
                 Toast.makeText(this,"На устройстве нет браузера",Toast.LENGTH_SHORT).show();
             }
         }));
     }
 }
+
 
 
