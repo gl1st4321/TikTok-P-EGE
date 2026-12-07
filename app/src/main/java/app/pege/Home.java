@@ -15,15 +15,25 @@ import android.widget.*;
 import org.json.JSONObject;
 
 public class Home extends Activity {
-    private static final int INK = 0xff173633, ACCENT = 0xff00665e, PAPER = 0xfff7f8f2;
+    private static final int INK = 0xff142e29, ACCENT = 0xff075b49, PAPER = 0xffeff3ee;
     private Study study;
-    private LinearLayout root, body;
+    private LinearLayout root, body, page;
+    private ScrollView scroll;
+    private TextView updateStatus;
+    private Button updateAction;
+    private String installedVersion = "";
+    private String updateUrl;
+    private String updateMessage = "Проверка обновлений";
+    private long checkedAt = -1;
+    private boolean checking;
     private String tab;
     private int dp(int size) { return Math.round(size * getResources().getDisplayMetrics().density); }
     @Override public void onCreate(Bundle state) {
         if (integrated()) setTheme(android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(state);
         study = new Study(this);
+        try { installedVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
         tab = state == null ? getIntent().getStringExtra("tab") : state.getString("tab");
         if (tab == null) tab = "settings";
     }
@@ -34,9 +44,52 @@ public class Home extends Activity {
         tab = intent.getStringExtra("tab");
         if (tab == null) tab = "settings";
     }
-    @Override public void onResume() { super.onResume(); render(); }
+    @Override public void onResume() {
+        super.onResume();
+        render();
+        if (!integrated() && (checkedAt < 0 || android.os.SystemClock.elapsedRealtime() - checkedAt > 900_000)) {
+            checkUpdates();
+        }
+    }
+
+    private void checkUpdates() {
+        if (checking) return;
+        checking = true;
+        updateMessage = "Проверяем GitHub…";
+        showUpdateStatus();
+        new Thread(() -> {
+            String result = null;
+            String message;
+            try {
+                result = Updates.check(installedVersion);
+                message = result == null ? "Установлена последняя версия"
+                    : "Доступна версия " + android.net.Uri.parse(result).getPathSegments().get(4).substring(1);
+            } catch (Exception e) {
+                message = "Не удалось проверить обновления";
+            }
+            String download = result;
+            String status = message;
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                checking = false;
+                checkedAt = android.os.SystemClock.elapsedRealtime();
+                updateUrl = download;
+                updateMessage = status;
+                showUpdateStatus();
+            });
+        }, "release-check").start();
+    }
+
+    private void showUpdateStatus() {
+        if (updateStatus == null || updateAction == null) return;
+        updateStatus.setText(updateMessage);
+        updateAction.setText(updateUrl == null ? "Проверить обновления" : "Скачать обновление");
+        updateAction.setEnabled(!checking);
+    }
 
     private void render() {
+        updateStatus = null;
+        updateAction = null;
         root = new LinearLayout(this);
         root.setOrientation(1);
         root.setBackgroundColor(PAPER);
@@ -60,7 +113,15 @@ public class Home extends Activity {
         header.addView(avatar,dp(48),dp(48));
         TextView title = label("TikTok P-EGE",24,true);
         title.setPadding(dp(12),0,0,0);
-        header.addView(title);
+        LinearLayout identity = new LinearLayout(this);
+        identity.setOrientation(1);
+        identity.setPadding(dp(12), 0, 0, 0);
+        title.setPadding(0, 0, 0, 0);
+        identity.addView(title);
+        TextView subtitle = label("ЕГЭ между роликами", 14, false);
+        subtitle.setTextColor(0xff48645a);
+        identity.addView(subtitle);
+        header.addView(identity);
         root.addView(header);
         LinearLayout tabs = new LinearLayout(this);
         tabs.setPadding(dp(14),0,dp(14),0);
@@ -70,12 +131,14 @@ public class Home extends Activity {
             style(b, id.equals(tab));
             tabs.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));
         }
-        ScrollView scroll = new ScrollView(this);
-        root.addView(scroll);
-        body = new LinearLayout(this);
-        body.setPadding(dp(22),dp(14),dp(22),dp(24));
-        body.setOrientation(1);
-        scroll.addView(body);
+        scroll = new ScrollView(this);
+        scroll.setClipToPadding(false);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        page = new LinearLayout(this);
+        page.setPadding(dp(18), dp(12), dp(18), dp(24));
+        page.setOrientation(1);
+        scroll.addView(page);
+        body = page;
         if ("quiz".equals(tab)) quiz(); else settings();
     }
     private TextView label(String text,int size,boolean bold) {
@@ -93,9 +156,26 @@ public class Home extends Activity {
         Button b = new Button(this); b.setText(text); b.setAllCaps(false);
         b.setOnClickListener(v -> action.run()); return b;
     }
-    private void style(Button b,boolean filled) {
-        GradientDrawable bg = new GradientDrawable(); bg.setColor(filled ? ACCENT : PAPER);
-        bg.setCornerRadius(dp(12)); b.setBackground(bg); b.setTextColor(filled ? Color.WHITE : INK);
+    private GradientDrawable surface(int color, int radius) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(dp(radius));
+        return bg;
+    }
+    private void style(Button b, boolean filled) {
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(filled ? 0x33ffffff : 0x17075b49),
+            surface(filled ? ACCENT : 0xffe1ebe1, 14), null));
+        b.setTextColor(filled ? Color.WHITE : INK);
+    }
+    private void section(int color) {
+        body = new LinearLayout(this);
+        body.setOrientation(1);
+        body.setPadding(dp(18), dp(12), dp(18), dp(16));
+        body.setBackground(surface(color, 22));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = dp(12);
+        page.addView(body, params);
     }
     private boolean integrated() { return !getPackageName().equals("app.pege"); }
     private void tiktokSetupCard() {
@@ -153,16 +233,35 @@ public class Home extends Activity {
         }
     }
 
+    private void updatesCard() {
+        section(Color.WHITE);
+        title("Версия " + installedVersion);
+        updateStatus = label(updateMessage, 16, false);
+        updateStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        body.addView(updateStatus);
+        updateAction = button("", () -> {
+            if (updateUrl == null) checkUpdates(); else openExternal(link(updateUrl));
+        });
+        updateAction.setMinHeight(dp(48));
+        style(updateAction, true);
+        body.addView(updateAction);
+        showUpdateStatus();
+    }
+
     private void settings() {
         if (!integrated()) {
+            section(Color.WHITE);
             tiktokSetupCard();
+            updatesCard();
             String list = Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
             boolean active = list != null && list.contains(getPackageName()+"/");
+            section(Color.WHITE);
             title(active ? "Счётчик включён" : "Подключить счётчик");
             note(active ? "Кнопка «ЕГЭ» появится поверх ленты." : "В специальных возможностях Android выбери TikTok P-EGE и включи службу счётчика.");
             body.addView(button("Специальные возможности",() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
             note("Диагностика ленты: " + Feed.diagnostic);
         }
+        section(Color.WHITE);
         title("Мои предметы");
         primaryAction("Только русский и общество", () -> {
             android.content.SharedPreferences.Editor edit = study.prefs.edit();
@@ -182,6 +281,7 @@ public class Home extends Activity {
                 study.prefs.edit().putBoolean("subject" + subject, checked).apply());
             body.addView(box);
         }
+        section(Color.WHITE);
         title("Когда показывать задание");
         RadioGroup group=new RadioGroup(this);
         String[] modes={"Сразу после пролистываний","Копить и решать позже"};
@@ -204,6 +304,7 @@ public class Home extends Activity {
             Toast.makeText(this,"Интервал сохранён",Toast.LENGTH_SHORT).show();
         }));
         if (integrated()) return;
+        section(Color.WHITE);
         title("Другой пакет TikTok You");
         note("Если у клона другое имя пакета, укажи его здесь.");
         EditText pkg=new EditText(this); pkg.setSingleLine(true); pkg.setHint("com.example.tiktok");
@@ -234,6 +335,7 @@ public class Home extends Activity {
     private void quiz() {
         JSONObject question = study.current();
         if (question == null) {
+            section(Color.WHITE);
             title("Очередь пуста");
             note("Задание появится после " + study.interval() + " пролистываний с выбранными предметами.");
             return;
@@ -242,6 +344,7 @@ public class Home extends Activity {
         int subject = question.optInt("subject");
         String number = question.optString("number");
         boolean openBank = question.has("sourceUrl");
+        section(0xffdceee0);
         TextView subjectLabel = label(Study.SUBJECTS[subject], 16, true);
         subjectLabel.setTextColor(ACCENT);
         body.addView(subjectLabel);
@@ -252,6 +355,7 @@ public class Home extends Activity {
         String kind = question.optString("kind");
         String answer = question.optString("answer");
         String submitted = study.prefs.getString("submitted", null);
+        section(Color.WHITE);
         title("Условие");
         java.util.regex.Matcher options = java.util.regex.Pattern
             .compile("(?m)^([1-9])\\)\\s+").matcher(prompt);
@@ -273,6 +377,8 @@ public class Home extends Activity {
         }
         if (submitted != null) {
             boolean correct = Study.normalize(answer, kind).equals(Study.normalize(submitted, kind));
+            section(correct ? 0xffe0f2e6 : 0xffffefdc);
+            View review = body;
             title(correct ? "Верно" : "Разбор ответа");
             if (!correct) note("Твой ответ — " + submitted);
             note("Правильный ответ — " + answer);
@@ -281,6 +387,10 @@ public class Home extends Activity {
                 study.complete();
                 if (study.current() == null && "quiz".equals(getIntent().getStringExtra("tab"))) finish();
                 else render();
+            });
+            scroll.post(() -> {
+                scroll.smoothScrollTo(0, review.getTop());
+                review.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
             });
         }
         String code = subject == 0 ? "ru" : subject == 3 ? "ob" : "ma";
@@ -317,7 +427,11 @@ public class Home extends Activity {
                 box.setFocusable(false);
             }
             box.setChecked(submitted != null && submitted.contains(digit));
-            body.addView(box);
+            box.setBackground(surface(submitted != null && answer.contains(digit)
+                ? 0xffdceee0 : 0xfff0f4ee, 12));
+            LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(-1, -2);
+            row.bottomMargin = dp(8);
+            body.addView(box, row);
             boxes.add(box);
         }
         if (submitted != null) return;

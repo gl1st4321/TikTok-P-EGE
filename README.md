@@ -2,7 +2,7 @@
 
 ![TikTok P-EGE с кубической овечкой. 600 заданий ФИПИ](assets/github-cover.jpg)
 
-**[Скачать P-EGE для TikTok You и TikTok](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.4.2/TikTok-P-EGE.apk)** · [Официальный TikTok в Google Play](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically)
+**[Скачать P-EGE для TikTok You и TikTok](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.5.0/TikTok-P-EGE.apk)** · [Официальный TikTok в Google Play](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically)
 
 Если TikTok ещё не установлен, открой P-EGE и нажми **«Скачать TikTok You»**. Загрузка откроется в браузере по ссылке авторов мода. После установки вернись в P-EGE, выбери предметы и включи счётчик в специальных возможностях Android. Карточка покажет кнопку **«Открыть TikTok»**, когда клиент появится на телефоне.
 
@@ -11,6 +11,10 @@
 **[Архивная объединённая версия для Android ARM64 · 406 МБ](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.3.1-preview/TikTok-P-EGE-0.3.1.apk)**　·　[Страница выпуска](https://github.com/gl1st4321/TikTok-P-EGE/releases/tag/v0.3.1-preview)　·　[Исходный код](app/src/main/java/app/pege)
 
 Листаешь рекомендации в TikTok You. После десятого свайпа появляется вопрос ЕГЭ. Можно ответить сразу, посмотреть разбор и вернуться к ролику или собрать задания в очередь на вечер.
+
+## Обновления
+
+P-EGE проверяет стабильные выпуски на GitHub при открытии. В настройках можно повторить проверку вручную или скачать найденный APK. Скачивание открывается в браузере. Установку поверх текущей версии подтверждает Android.
 
 ## Какие задания внутри
 
