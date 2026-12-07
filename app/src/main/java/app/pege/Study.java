@@ -72,7 +72,7 @@ final class Study {
     static String normalize(String text, String kind) {
         String value = text.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", "").replace('ё','е');
         if ("number".equals(kind)) {
-            try { return new java.math.BigDecimal(value.replace(',', '.')).stripTrailingZeros().toPlainString(); }
+            try { return new java.math.BigDecimal(value.replace(',', '.').replace('−', '-')).stripTrailingZeros().toPlainString(); }
             catch (NumberFormatException ignored) { return value; }
         }
         if ("set".equals(kind)) {

@@ -164,11 +164,22 @@ public class Home extends Activity {
             note("Диагностика ленты: " + Feed.diagnostic);
         }
         title("Мои предметы");
-        for (int i=0;i<Study.SUBJECTS.length;i++) {
-            final int subject=i;
-            CheckBox box=new CheckBox(this);
-            box.setText(Study.SUBJECTS[i]); box.setChecked(study.enabled(i));
-            box.setOnCheckedChangeListener((v,checked) -> study.prefs.edit().putBoolean("subject"+subject,checked).apply());
+        primaryAction("Только русский и общество", () -> {
+            android.content.SharedPreferences.Editor edit = study.prefs.edit();
+            for (int subject = 0; subject < Study.SUBJECTS.length; subject++) {
+                edit.putBoolean("subject" + subject, subject == 0 || subject == 3);
+            }
+            edit.apply();
+            render();
+        });
+        for (int subject : new int[]{0, 3, 2, 1}) {
+            CheckBox box = new CheckBox(this);
+            box.setText(Study.SUBJECTS[subject]);
+            box.setTextSize(16);
+            box.setMinHeight(dp(48));
+            box.setChecked(study.enabled(subject));
+            box.setOnCheckedChangeListener((v, checked) ->
+                study.prefs.edit().putBoolean("subject" + subject, checked).apply());
             body.addView(box);
         }
         title("Когда показывать задание");
@@ -206,40 +217,137 @@ public class Home extends Activity {
             Toast.makeText(this,"Сохранено",Toast.LENGTH_SHORT).show();
         }));
     }
+    private void primaryAction(String text, Runnable action) {
+        Button b = button(text, action);
+        style(b, true);
+        b.setMinHeight(dp(52));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(12);
+        body.addView(b, params);
+    }
+
+    private void submitAnswer(String value) {
+        study.prefs.edit().putString("submitted", value.trim()).apply();
+        render();
+    }
+
     private void quiz() {
-        JSONObject q=study.current();
-        if (q==null) {title("Очередь пуста");note("Задание появится после "+study.interval()+" пролистываний с выбранными предметами.");return;}
-        note(Study.SUBJECTS[q.optInt("subject")]+(q.has("sourceUrl") ? " · Банк ФИПИ · " : " · ФИПИ 2027 · № ")+q.optString("number"));
-        title(q.optString("prompt"));
-        String submitted=study.prefs.getString("submitted",null);
-        if(submitted==null) {
-            EditText input=new EditText(this); input.setSingleLine(true); input.setHint("Короткий ответ"); body.addView(input);
-            Button check=button("Проверить",() -> {
-                String value=input.getText().toString().trim();
-                if(value.isEmpty()){input.setError("Введи ответ");return;}
-                study.prefs.edit().putString("submitted",value).apply(); render();
-            });
-            style(check,true);body.addView(check);
-        } else {
-            String key=q.optString("answer"),kind=q.optString("kind");
-            boolean right=Study.normalize(key,kind).equals(Study.normalize(submitted,kind));
-            title(right ? "Верно" : "Правильный ответ: "+key);
-            if(!right) note("Твой ответ: "+submitted);
-            note(q.optString("why"));
-            body.addView(button("Готово",() -> {
-                study.complete();
-                if(study.current()==null && "quiz".equals(getIntent().getStringExtra("tab"))) finish();
-                else render();
-            }));
+        JSONObject question = study.current();
+        if (question == null) {
+            title("Очередь пуста");
+            note("Задание появится после " + study.interval() + " пролистываний с выбранными предметами.");
+            return;
         }
-        int s=q.optInt("subject");
-        String code=s==0?"ru":s==3?"ob":"ma";
-        body.addView(button(q.has("sourceUrl") ? "Открыть банк ФИПИ" : "Открыть демоверсию ФИПИ",() -> {
-            Intent source=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(
-                q.optString("sourceUrl","https://doc.fipi.ru/ege/demoversii-specifikacii-kodifikatory/2027/"+code+"_11_2027.zip")));
-            try { startActivity(source); } catch(android.content.ActivityNotFoundException e) {
-                Toast.makeText(this,"На устройстве нет браузера",Toast.LENGTH_SHORT).show();
+
+        int subject = question.optInt("subject");
+        String number = question.optString("number");
+        boolean openBank = question.has("sourceUrl");
+        TextView subjectLabel = label(Study.SUBJECTS[subject], 16, true);
+        subjectLabel.setTextColor(ACCENT);
+        body.addView(subjectLabel);
+        title(openBank ? "Код ФИПИ " + number : "Задание № " + number);
+        note(openBank ? "Открытый банк ФИПИ" : "Демоверсия ФИПИ 2027");
+
+        String prompt = question.optString("prompt");
+        String kind = question.optString("kind");
+        String answer = question.optString("answer");
+        String submitted = study.prefs.getString("submitted", null);
+        title("Условие");
+        java.util.regex.Matcher options = java.util.regex.Pattern
+            .compile("(?m)^([1-9])\\)\\s+").matcher(prompt);
+        java.util.ArrayList<Integer> starts = new java.util.ArrayList<>();
+        java.util.ArrayList<Integer> content = new java.util.ArrayList<>();
+        java.util.ArrayList<String> digits = new java.util.ArrayList<>();
+        while ("set".equals(kind) && options.find()) {
+            starts.add(options.start());
+            content.add(options.end());
+            digits.add(options.group(1));
+        }
+        boolean selectable = digits.size() >= 2 && new java.util.HashSet<>(digits).size() == digits.size();
+        for (char digit : answer.toCharArray()) selectable &= digits.contains(String.valueOf(digit));
+        if (selectable) {
+            showOptions(prompt, starts, content, digits, submitted, answer);
+        } else {
+            promptText(prompt);
+            if (submitted == null) showAnswerField(kind);
+        }
+        if (submitted != null) {
+            boolean correct = Study.normalize(answer, kind).equals(Study.normalize(submitted, kind));
+            title(correct ? "Верно" : "Разбор ответа");
+            if (!correct) note("Твой ответ — " + submitted);
+            note("Правильный ответ — " + answer);
+            promptText(question.optString("why"));
+            primaryAction(study.queue().length() > 1 ? "Следующее задание" : "Готово", () -> {
+                study.complete();
+                if (study.current() == null && "quiz".equals(getIntent().getStringExtra("tab"))) finish();
+                else render();
+            });
+        }
+        String code = subject == 0 ? "ru" : subject == 3 ? "ob" : "ma";
+        body.addView(button(openBank ? "Открыть банк ФИПИ" : "Открыть демоверсию ФИПИ",
+            () -> openExternal(link(question.optString("sourceUrl",
+                "https://doc.fipi.ru/ege/demoversii-specifikacii-kodifikatory/2027/" + code + "_11_2027.zip")))));
+    }
+
+    private void promptText(String text) {
+        TextView view = label(text, 17, false);
+        view.setTextIsSelectable(true);
+        view.setLineSpacing(dp(4), 1);
+        view.setPadding(0, dp(8), 0, dp(8));
+        body.addView(view);
+    }
+
+    private void showOptions(String prompt, java.util.List<Integer> starts,
+                             java.util.List<Integer> content, java.util.List<String> digits,
+                             String submitted, String answer) {
+        promptText(prompt.substring(0, starts.get(0)).trim());
+        java.util.ArrayList<CheckBox> boxes = new java.util.ArrayList<>();
+        for (int i = 0; i < digits.size(); i++) {
+            int end = i + 1 == digits.size() ? prompt.length() : starts.get(i + 1);
+            String digit = digits.get(i);
+            String option = digit + ". " + prompt.substring(content.get(i), end).trim();
+            if (submitted != null && answer.contains(digit)) option += "\nВерный вариант";
+            CheckBox box = new CheckBox(this);
+            box.setText(option);
+            box.setTextSize(16);
+            box.setMinHeight(dp(48));
+            box.setPadding(dp(6), dp(8), dp(8), dp(8));
+            if (submitted != null) {
+                box.setClickable(false);
+                box.setFocusable(false);
             }
-        }));
+            box.setChecked(submitted != null && submitted.contains(digit));
+            body.addView(box);
+            boxes.add(box);
+        }
+        if (submitted != null) return;
+        TextView feedback = label("", 15, false);
+        body.addView(feedback);
+        primaryAction("Проверить ответ", () -> {
+            StringBuilder selected = new StringBuilder();
+            for (int i = 0; i < boxes.size(); i++) {
+                if (boxes.get(i).isChecked()) selected.append(digits.get(i));
+            }
+            if (selected.length() == 0) feedback.setText("Выбери хотя бы один вариант.");
+            else submitAnswer(selected.toString());
+        });
+    }
+
+    private void showAnswerField(String kind) {
+        note("number".equals(kind) ? "Введи число" : "word".equals(kind) ? "Введи слово" : "Введи цифры без запятых");
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setMinHeight(dp(48));
+        if ("number".equals(kind)) {
+            input.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789-−.,"));
+            input.setRawInputType(InputType.TYPE_CLASS_NUMBER
+                | InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        } else if (!"word".equals(kind)) input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        body.addView(input);
+        primaryAction("Проверить ответ", () -> {
+            String value = input.getText().toString().trim();
+            if (value.isEmpty()) input.setError("Введи ответ");
+            else submitAnswer(value);
+        });
     }
 }

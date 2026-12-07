@@ -2,7 +2,7 @@
 
 ![TikTok P-EGE с кубической овечкой. 600 заданий ФИПИ](assets/github-cover.jpg)
 
-**[Скачать P-EGE для TikTok You и TikTok](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.4.1/TikTok-P-EGE.apk)** · [Официальный TikTok в Google Play](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically)
+**[Скачать P-EGE для TikTok You и TikTok](https://github.com/gl1st4321/TikTok-P-EGE/releases/download/v0.4.2/TikTok-P-EGE.apk)** · [Официальный TikTok в Google Play](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically)
 
 Если TikTok ещё не установлен, открой P-EGE и нажми **«Скачать TikTok You»**. Загрузка откроется в браузере по ссылке авторов мода. После установки вернись в P-EGE, выбери предметы и включи счётчик в специальных возможностях Android. Карточка покажет кнопку **«Открыть TikTok»**, когда клиент появится на телефоне.
 
